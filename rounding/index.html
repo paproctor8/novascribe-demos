@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NovaScribe Rounding Mode demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#5a6275,#9aa3b8);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d9def0,#26304d);--blue:#1240e0;--amb:light-dark(#9a5b00,#ffb547);--grn:light-dark(#0b7a3e,#5ad693)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border-radius:8px;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button.p{background:var(--blue);color:#fff;border-color:var(--blue)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid #7d9bff;outline-offset:2px}
+.demo{background:light-dark(#e9ebf2,#05070d);color:var(--mute);font-size:13px;padding:6px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.demo button{min-height:30px;font-size:13px;padding:0 10px}
+header{background:var(--blue);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{font:600 22px/1.1 "Space Grotesk",sans-serif;margin:0}header span{font-size:14px;opacity:.9}
+main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);max-width:1240px;margin:0 auto;min-height:calc(100vh - 100px)}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+aside{background:var(--zone);border-right:1px solid var(--line);padding:14px}
+aside h2,section h2{font:600 15px/1.2 Inter;margin:4px 0 10px}
+.pt{display:block;width:100%;text-align:left;padding:10px 12px;margin-bottom:8px;height:auto;background:var(--bg)}
+.pt.on{border-color:var(--blue);box-shadow:inset 4px 0 0 var(--blue)}
+.pt b{display:block}.pt small{color:var(--mute);display:block;font-size:13px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;margin-top:4px;background:light-dark(#fff4e0,#2e2410);color:var(--amb)}
+.tag.done{background:light-dark(#e3f6ea,#10291b);color:var(--grn)}
+section{padding:18px 22px}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.top h2{font:600 28px/1.1 "Space Grotesk";margin:0}
+.meta{color:var(--mute);font-size:14px}
+.hand{background:light-dark(#fff8eb,#221b0c);border:1px solid light-dark(#f0d9a8,#4a3a14);border-radius:10px;padding:12px 14px;margin:16px 0}
+.hand b{font-size:13px;color:var(--amb)}
+.steps{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap}
+.steps div{flex:1 1 120px;font-size:13px;padding:8px 10px;border-radius:8px;background:var(--zone);color:var(--mute)}
+.steps div.on{background:var(--blue);color:#fff}.steps div.ok{color:var(--grn)}
+.panel{border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:12px}
+.trans{font-style:italic;min-height:3em;color:var(--ink)}
+.cur::after{content:"|";animation:b 1s steps(1) infinite}@keyframes b{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.cur::after{animation:none}}
+.note h3{font-size:14px;margin:12px 0 2px;color:var(--blue)}.note p{margin:0;white-space:pre-wrap}
+.codes{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px}
+.codes div{background:var(--zone);border-radius:8px;padding:10px}.codes b{font:600 20px "Space Grotesk";display:block}.codes small{color:var(--mute)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.signed{color:var(--grn);font-weight:600;margin-top:12px}
+.fine{font-size:13px;color:var(--mute);margin-top:18px}
+</style></head><body>
+<div class="demo">Demo playback <button id="reset">Reset demo</button> <span>Made-up patients and notes, for demonstration only</span></div>
+<header><h1>NovaScribe Rounding Mode</h1><span>Oak Hill Hospital · Internal Medicine · Fri, Dec 18 · <span id="cnt"></span></span></header>
+<main><aside><h2>Today's rounding list</h2><div id="list"></div></aside><section id="pane"></section></main>
+<script>
+{
+const P=[
+{id:"eb",n:"Evelyn Brooks",a:"78 F",r:"401",dx:"CHF exacerbation",h:"Hard of hearing, speak on her right. Family wants a call after rounds.",by:"Maya Chen, NP",
+t:"Seventy eight year old with heart failure exacerbation, day three. Feels less short of breath, slept flat last night. Down two kilos since admission, net negative one point eight liters yesterday. Lungs with faint bibasilar crackles, trace ankle edema. Creatinine one point two, stable, potassium three point nine. Plan continue IV furosemide forty twice daily one more day, transition to oral tomorrow if weight keeps dropping. Daily weights, strict I and O. PT to see today. Likely discharge in one to two days. Called daughter with update.",
+s:"Less dyspnea, slept flat overnight. No chest pain.",o:"Wt down 2.0 kg since admission, net -1.8 L yesterday. Faint bibasilar crackles, trace bilateral ankle edema. Cr 1.2 (stable), K 3.9.",
+ap:"1. Acute on chronic HFrEF exacerbation, improving.\n   Continue furosemide 40 mg IV BID x 1 more day, then transition to oral if weight continues to fall. Daily weights, strict I/O.\n2. CKD stage 3a, stable creatinine. Monitor BMP daily.\n3. Deconditioning. PT evaluation today.\nDisposition: anticipate discharge in 1 to 2 days. Daughter updated by phone.",
+c:[["99233","Subsequent hospital care, high complexity"],["I50.23","Acute on chronic systolic heart failure"],["N18.31","CKD stage 3a"]]},
+{id:"lw",n:"Leon Walker",a:"64 M",r:"403",dx:"Pneumonia",h:"Waiting on case management for home O2 setup.",by:"Alex Reed, NP",
+t:"Sixty four year old with community acquired pneumonia, day two. Afebrile overnight, cough improving. On two liters nasal cannula, sats ninety four percent. White count down to eleven from sixteen. Plan continue ceftriaxone and azithromycin, wean oxygen as tolerated, ambulatory sat check this afternoon. Case management working on home oxygen.",
+s:"Cough improving, afebrile overnight.",o:"SpO2 94% on 2 L NC. WBC 11 (from 16). Rhonchi right base.",
+ap:"1. Community-acquired pneumonia, right lower lobe, improving.\n   Continue ceftriaxone and azithromycin. Wean O2 as tolerated, ambulatory saturation this afternoon.\n2. Hypoxemia. Case management arranging home O2 if needed.\nDisposition: possible discharge tomorrow.",
+c:[["99232","Subsequent hospital care, moderate complexity"],["J18.9","Pneumonia, unspecified organism"],["R09.02","Hypoxemia"]]},
+{id:"mp",n:"Maya Patel",a:"52 F",r:"406",dx:"DKA, resolving",h:"New insulin teaching needed before discharge.",by:"Jordan Kim, NP",
+t:"Fifty two year old with DKA, gap closed overnight, transitioned to subcutaneous insulin. Eating breakfast. Glucose one forty to one ninety. Plan basal bolus regimen, diabetes educator today, endocrine follow up in two weeks.",
+s:"Tolerating diet, feels well.",o:"Anion gap closed. Glucose 140 to 190 on SQ insulin.",
+ap:"1. Diabetic ketoacidosis, resolved. Type 2 diabetes with hyperglycemia.\n   Basal-bolus insulin. Diabetes educator today for insulin teaching.\nDisposition: discharge when teaching complete; endocrine follow-up in 2 weeks.",
+c:[["99232","Subsequent hospital care, moderate complexity"],["E11.10","Type 2 DM with ketoacidosis without coma"]]}
+];
+const S={};let cur="eb",timer=null;
+function init(){P.forEach(p=>S[p.id]={st:0,tx:""});}
+const $=i=>document.getElementById(i);
+function list(){
+ $("list").innerHTML=P.map(p=>`<button class="pt ${p.id==cur?"on":""}" data-id="${p.id}"><b>${p.n} · ${p.r}</b><small>${p.a} · ${p.dx}</small><small>${p.h}</small><span class="tag ${S[p.id].st==3?"done":""}">${S[p.id].st==3?"Note signed":"To see"}</span></button>`).join("");
+ $("cnt").textContent=P.filter(p=>S[p.id].st==3).length+" of "+P.length+" signed";
+}
+function pane(){
+ const p=P.find(x=>x.id==cur),s=S[cur];
+ const st=["Dictate","Review note","Sign"].map((l,i)=>`<div class="${s.st==i?"on":s.st>i?"ok":""}">${i+1}. ${l}${s.st>i?" ✓":""}</div>`).join("");
+ let body="";
+ if(s.st==0)body=`<div class="panel"><h2>Bedside dictation</h2><p class="trans ${timer?"cur":""}" id="tx">${s.tx||"Press Dictate after you see the patient and just talk."}</p><div class="row"><button class="p" id="dict" ${timer?"disabled":""}>${timer?"Listening...":"Dictate update"}</button>${s.tx&&!timer?'<button class="p" id="gen">Write note</button>':""}</div></div>`;
+ else body=`<div class="panel note"><h2>Progress note, written by NovaScribe</h2><h3>Subjective</h3><p>${p.s}</p><h3>Objective</h3><p>${p.o}</p><h3>Assessment and plan</h3><p>${p.ap}</p></div>
+ <div class="panel"><h2>Charge and diagnoses</h2><div class="codes">${p.c.map(c=>`<div><b>${c[0]}</b><small>${c[1]}</small></div>`).join("")}</div></div>
+ ${s.st==3?`<p class="signed">Signed by Dr. Proctor at ${s.t}. Note sent to the chart, charge queued for billing.</p>`:`<div class="row"><button class="p" id="sign">Sign note and submit charge</button><button id="redo">Dictate again</button></div>`}`;
+ $("pane").innerHTML=`<div class="top"><div><h2>${p.n}</h2><div class="meta">Room ${p.r} · ${p.a} · ${p.dx}</div></div></div>
+ <div class="hand"><b>Team handoff note · ${p.by}</b><div>${p.h}</div></div><div class="steps">${st}</div>${body}
+ <p class="fine">Sample patients and notes for demonstration. In the live app the note goes to the EHR after the clinician reviews and signs.</p>`;
+ bind();
+}
+function bind(){
+ $("dict")&&($("dict").onclick=()=>{const s=S[cur],w=P.find(x=>x.id==cur).t.split(" ");let i=0;s.tx="";timer=setInterval(()=>{s.tx+=(i?" ":"")+w[i++];const e=$("tx");if(e)e.textContent=s.tx;if(i>=w.length){clearInterval(timer);timer=null;pane()}},60);pane();});
+ $("gen")&&($("gen").onclick=()=>{S[cur].st=1;pane()});
+ $("sign")&&($("sign").onclick=()=>{const d=new Date();S[cur].st=3;S[cur].t=d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});list();pane()});
+ $("redo")&&($("redo").onclick=()=>{S[cur]={st:0,tx:""};pane()});
+}
+$("list").onclick=e=>{const b=e.target.closest(".pt");if(!b||timer)return;cur=b.dataset.id;list();pane()};
+$("reset").onclick=()=>{if(timer){clearInterval(timer);timer=null}init();cur="eb";list();pane()};
+init();list();pane();
+}
+</script></body></html>
